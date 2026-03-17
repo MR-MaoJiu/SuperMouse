@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		C574070A2F6944A00057FD74 /* AskAIFinderExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C57407032F6944A00057FD74 /* AskAIFinderExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		C57406E32F69444A0057FD74 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -21,17 +25,59 @@
 			remoteGlobalIDString = C57406D42F6944480057FD74;
 			remoteInfo = AskAIHost;
 		};
+		C57407082F6944A00057FD74 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C57406CD2F6944480057FD74 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C57407022F6944A00057FD74;
+			remoteInfo = AskAIFinderExtension;
+		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		C574070F2F6944A00057FD74 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C574070A2F6944A00057FD74 /* AskAIFinderExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
-		C57406D52F6944480057FD74 /* AskAIHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AskAIHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C57406D52F6944480057FD74 /* SuperMouse.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SuperMouse.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C57406E22F69444A0057FD74 /* AskAIHostTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AskAIHostTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C57406EC2F69444A0057FD74 /* AskAIHostUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AskAIHostUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C57407032F6944A00057FD74 /* AskAIFinderExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AskAIFinderExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		C574070B2F6944A00057FD74 /* Exceptions for "AskAIFinderExtension" folder in "AskAIFinderExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = C57407022F6944A00057FD74 /* AskAIFinderExtension */;
+		};
+		C57407112F6944A00057FD74 /* Exceptions for "AskAIHost" folder in "AskAIHost" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = C57406D42F6944480057FD74 /* AskAIHost */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		C57406D72F6944480057FD74 /* AskAIHost */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				C57407112F6944A00057FD74 /* Exceptions for "AskAIHost" folder in "AskAIHost" target */,
+			);
 			path = AskAIHost;
 			sourceTree = "<group>";
 		};
@@ -43,6 +89,14 @@
 		C57406EF2F69444A0057FD74 /* AskAIHostUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = AskAIHostUITests;
+			sourceTree = "<group>";
+		};
+		C57407042F6944A00057FD74 /* AskAIFinderExtension */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				C574070B2F6944A00057FD74 /* Exceptions for "AskAIFinderExtension" folder in "AskAIFinderExtension" target */,
+			);
+			path = AskAIFinderExtension;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -69,6 +123,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C57407002F6944A00057FD74 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -78,6 +139,7 @@
 				C57406D72F6944480057FD74 /* AskAIHost */,
 				C57406E52F69444A0057FD74 /* AskAIHostTests */,
 				C57406EF2F69444A0057FD74 /* AskAIHostUITests */,
+				C57407042F6944A00057FD74 /* AskAIFinderExtension */,
 				C57406D62F6944480057FD74 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -85,9 +147,10 @@
 		C57406D62F6944480057FD74 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				C57406D52F6944480057FD74 /* AskAIHost.app */,
+				C57406D52F6944480057FD74 /* SuperMouse.app */,
 				C57406E22F69444A0057FD74 /* AskAIHostTests.xctest */,
 				C57406EC2F69444A0057FD74 /* AskAIHostUITests.xctest */,
+				C57407032F6944A00057FD74 /* AskAIFinderExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -102,10 +165,12 @@
 				C57406D12F6944480057FD74 /* Sources */,
 				C57406D22F6944480057FD74 /* Frameworks */,
 				C57406D32F6944480057FD74 /* Resources */,
+				C574070F2F6944A00057FD74 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				C57407092F6944A00057FD74 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				C57406D72F6944480057FD74 /* AskAIHost */,
@@ -114,7 +179,7 @@
 			packageProductDependencies = (
 			);
 			productName = AskAIHost;
-			productReference = C57406D52F6944480057FD74 /* AskAIHost.app */;
+			productReference = C57406D52F6944480057FD74 /* SuperMouse.app */;
 			productType = "com.apple.product-type.application";
 		};
 		C57406E12F69444A0057FD74 /* AskAIHostTests */ = {
@@ -163,6 +228,28 @@
 			productReference = C57406EC2F69444A0057FD74 /* AskAIHostUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		C57407022F6944A00057FD74 /* AskAIFinderExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C574070C2F6944A00057FD74 /* Build configuration list for PBXNativeTarget "AskAIFinderExtension" */;
+			buildPhases = (
+				C57406FF2F6944A00057FD74 /* Sources */,
+				C57407002F6944A00057FD74 /* Frameworks */,
+				C57407012F6944A00057FD74 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C57407042F6944A00057FD74 /* AskAIFinderExtension */,
+			);
+			name = AskAIFinderExtension;
+			packageProductDependencies = (
+			);
+			productName = AskAIFinderExtension;
+			productReference = C57407032F6944A00057FD74 /* AskAIFinderExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -184,6 +271,9 @@
 						CreatedOnToolsVersion = 26.3;
 						TestTargetID = C57406D42F6944480057FD74;
 					};
+					C57407022F6944A00057FD74 = {
+						CreatedOnToolsVersion = 26.3;
+					};
 				};
 			};
 			buildConfigurationList = C57406D02F6944480057FD74 /* Build configuration list for PBXProject "AskAIHost" */;
@@ -203,6 +293,7 @@
 				C57406D42F6944480057FD74 /* AskAIHost */,
 				C57406E12F69444A0057FD74 /* AskAIHostTests */,
 				C57406EB2F69444A0057FD74 /* AskAIHostUITests */,
+				C57407022F6944A00057FD74 /* AskAIFinderExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -223,6 +314,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C57406EA2F69444A0057FD74 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C57407012F6944A00057FD74 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -253,6 +351,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C57406FF2F6944A00057FD74 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -265,6 +370,11 @@
 			isa = PBXTargetDependency;
 			target = C57406D42F6944480057FD74 /* AskAIHost */;
 			targetProxy = C57406ED2F69444A0057FD74 /* PBXContainerItemProxy */;
+		};
+		C57407092F6944A00057FD74 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C57407022F6944A00057FD74 /* AskAIFinderExtension */;
+			targetProxy = C57407082F6944A00057FD74 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -398,19 +508,31 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 656L4QXPF6;
-				ENABLE_APP_SANDBOX = YES;
+				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
+				ENABLE_RESOURCE_ACCESS_BLUETOOTH = YES;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = YES;
+				ENABLE_RESOURCE_ACCESS_CAMERA = YES;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = YES;
+				ENABLE_RESOURCE_ACCESS_LOCATION = YES;
+				ENABLE_RESOURCE_ACCESS_PRINTING = YES;
+				ENABLE_RESOURCE_ACCESS_USB = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AskAIHost/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SuperMouse;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = cn.zeroisland.AskAIHost;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = supermouse;
+				PRODUCT_NAME = SuperMouse;
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -430,19 +552,31 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 656L4QXPF6;
-				ENABLE_APP_SANDBOX = YES;
+				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
+				ENABLE_RESOURCE_ACCESS_BLUETOOTH = YES;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = YES;
+				ENABLE_RESOURCE_ACCESS_CAMERA = YES;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = YES;
+				ENABLE_RESOURCE_ACCESS_LOCATION = YES;
+				ENABLE_RESOURCE_ACCESS_PRINTING = YES;
+				ENABLE_RESOURCE_ACCESS_USB = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AskAIHost/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SuperMouse;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = cn.zeroisland.AskAIHost;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = supermouse;
+				PRODUCT_NAME = SuperMouse;
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -470,7 +604,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AskAIHost.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AskAIHost";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SuperMouse.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SuperMouse";
 			};
 			name = Debug;
 		};
@@ -491,7 +625,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AskAIHost.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AskAIHost";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SuperMouse.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SuperMouse";
 			};
 			name = Release;
 		};
@@ -533,6 +667,88 @@
 			};
 			name = Release;
 		};
+		C574070D2F6944A00057FD74 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 656L4QXPF6;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
+				ENABLE_RESOURCE_ACCESS_BLUETOOTH = YES;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = YES;
+				ENABLE_RESOURCE_ACCESS_CAMERA = YES;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = YES;
+				ENABLE_RESOURCE_ACCESS_LOCATION = YES;
+				ENABLE_RESOURCE_ACCESS_PRINTING = YES;
+				ENABLE_RESOURCE_ACCESS_USB = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AskAIFinderExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "SuperMouse Finder Extension";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = supermouse.findersync;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		C574070E2F6944A00057FD74 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 656L4QXPF6;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
+				ENABLE_RESOURCE_ACCESS_BLUETOOTH = YES;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = YES;
+				ENABLE_RESOURCE_ACCESS_CAMERA = YES;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = YES;
+				ENABLE_RESOURCE_ACCESS_LOCATION = YES;
+				ENABLE_RESOURCE_ACCESS_PRINTING = YES;
+				ENABLE_RESOURCE_ACCESS_USB = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AskAIFinderExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "SuperMouse Finder Extension";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = supermouse.findersync;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -568,6 +784,15 @@
 			buildConfigurations = (
 				C57406FD2F69444A0057FD74 /* Debug */,
 				C57406FE2F69444A0057FD74 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C574070C2F6944A00057FD74 /* Build configuration list for PBXNativeTarget "AskAIFinderExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C574070D2F6944A00057FD74 /* Debug */,
+				C574070E2F6944A00057FD74 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
