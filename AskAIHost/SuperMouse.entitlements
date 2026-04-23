@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 沙盒基础 -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- LLM API / pip install 网络请求 -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- Finder 右键传入的路径读写 -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<!-- home 目录完整读写（git config、python 包、zsh rc、脚本缓存等） -->
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+	<array>
+		<string>/</string>
+	</array>
+	<!-- /usr/local（Homebrew Intel 工具链）只读 -->
+	<key>com.apple.security.temporary-exception.files.absolute-path.read-only</key>
+	<array>
+		<string>/usr/local/</string>
+		<string>/opt/homebrew/</string>
+		<string>/tmp/</string>
+	</array>
+	<!-- /tmp 读写（Python/zsh 临时文件） -->
+	<key>com.apple.security.temporary-exception.files.absolute-path.read-write</key>
+	<array>
+		<string>/tmp/</string>
+		<string>/private/tmp/</string>
+	</array>
+</dict>
+</plist>

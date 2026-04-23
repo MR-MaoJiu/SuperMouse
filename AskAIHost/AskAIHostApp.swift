@@ -88,6 +88,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppStatusStore.shared.startMonitoring()
+        // 启动时异步检测 git / python3 / pip 包等运行环境
+        Task { await EnvironmentChecker.shared.checkAll() }
 
         // 注册系统服务，支持其他 App 选中文字后通过「服务」调起
         NSApp.servicesProvider = serviceProvider

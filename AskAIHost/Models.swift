@@ -50,9 +50,16 @@ struct ChatMessage: Identifiable, Codable, Equatable {
 // MARK: - 当前选中上下文
 
 struct SelectionContext: Codable, Equatable {
-    var type: String = "directory"   // file / directory / text
+    /// 类型：file / directory / text / general（无特定上下文）
+    var type: String = "directory"
     var paths: [String] = []
     var textSnippet: String?
+
+    init(type: String = "directory", paths: [String] = [], textSnippet: String? = nil) {
+        self.type = type
+        self.paths = paths
+        self.textSnippet = textSnippet
+    }
 }
 
 // MARK: - 操作类型
@@ -161,13 +168,6 @@ struct ScheduledJobDefinition: Codable, Identifiable {
     }
 }
 
-// MARK: - 工具调用
-
-struct ToolCallDefinition: Codable {
-    var toolName: String
-    var arguments: [String: String]?
-}
-
 // MARK: - AI 返回的完整计划
 
 struct AIPlanResponse: Codable {
@@ -175,7 +175,6 @@ struct AIPlanResponse: Codable {
     var plan: [String] = []
     var operations: [Operation] = []
     var scheduledJobs: [ScheduledJobDefinition]?
-    var toolCalls: [ToolCallDefinition]?
 }
 
 // MARK: - 单步执行结果
@@ -195,6 +194,8 @@ class Session: ObservableObject, Identifiable {
     let id: UUID
     let selection: SelectionContext
     let createdAt: Date
+    /// 无指向会话的工作目录（缓存目录下），避免在用户主目录/根目录初始化 git 导致卡顿
+    var workingRootOverride: String?
 
     @Published var messages: [ChatMessage] = []
     @Published var executionResults: [ExecutionResult] = []
@@ -211,12 +212,19 @@ class Session: ObservableObject, Identifiable {
     }
 
     var displayName: String {
-        if selection.type == "text" {
-            let text = (selection.textSnippet ?? "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            if !text.isEmpty {
-                return String(text.prefix(16))
+        switch selection.type {
+        case "text":
+            let text = (selection.textSnippet ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !text.isEmpty { return String(text.prefix(16)) }
+        case "general":
+            // 通用对话：用第一条用户消息的开头作为标题
+            if let firstUserMsg = messages.first(where: { $0.role == .user }) {
+                let preview = firstUserMsg.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !preview.isEmpty { return String(preview.prefix(16)) }
             }
+            return "新对话"
+        default:
+            break
         }
         return selection.paths.first
             .map { URL(fileURLWithPath: $0).lastPathComponent }
@@ -225,6 +233,7 @@ class Session: ObservableObject, Identifiable {
 
     /// 会话根目录：若选中的是文件则取其父目录
     var rootPath: String {
+        if let override = workingRootOverride, !override.isEmpty { return override }
         guard let first = selection.paths.first else { return NSHomeDirectory() }
         var isDir: ObjCBool = false
         FileManager.default.fileExists(atPath: first, isDirectory: &isDir)

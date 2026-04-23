@@ -2,7 +2,9 @@
 //  LLMClient.swift
 //  AskAIHost
 //
-//  直连厂商 OpenAI 兼容接口，用系统提示词约束输出 AIPlanResponse JSON
+//  直连厂商 OpenAI 兼容接口
+//  系统提示词来自 SystemPromptStore
+//  支持纯文本响应（AI 直接回答）和结构化 JSON（操作规划）两种模式
 
 import Foundation
 
@@ -37,46 +39,97 @@ final class LLMClient {
     static let shared = LLMClient()
     private init() {}
 
-    // 系统提示词：要求模型严格输出 AIPlanResponse JSON
-    private let systemPrompt = """
-你是一个本地文件系统智能助手，负责根据用户需求生成自动化执行计划。
-请严格按照以下 JSON 结构回答，不要输出任何 Markdown、代码块符号或额外解释，仅输出纯 JSON：
+    // MARK: - 构建系统提示词
 
-{
-  "analysis": "对用户需求的中文分析（必填）",
-  "plan": ["步骤1描述", "步骤2描述"],
-  "operations": [
-    {
-      "type": "rename | create_file | write_file | delete | move | shell",
-      "targetPath": "相对于会话根目录的路径，或绝对路径",
-      "payload": {
-        "newName": "重命名时的新名称",
-        "content": "写入文件时的完整内容",
-        "destinationPath": "移动时的目标路径",
-        "command": "shell 命令字符串",
-        "arguments": ["额外参数1"]
-      }
+    private func buildSystemPrompt(for selection: SelectionContext) -> String {
+        let ctxLines: [String] = {
+            var lines: [String] = []
+            if !selection.paths.isEmpty {
+                lines.append("选中路径：" + selection.paths.joined(separator: "、"))
+            }
+            if let text = selection.textSnippet, !text.isEmpty {
+                lines.append("选中文字：\(text.prefix(500))")
+            }
+            if selection.type == "general" || (selection.paths.isEmpty && selection.textSnippet == nil) {
+                lines.append("用户通过通用对话模式发起请求，无特定文件/文字上下文。")
+            }
+            return lines
+        }()
+        let sessionContext = ctxLines.joined(separator: "\n")
+        // 注入运行环境状态，让 AI 知道 git / python / pip 包的可用情况
+        let envStatus = EnvironmentChecker.shared.llmContextSummary
+        return SystemPromptStore.shared.rendered(sessionContext: sessionContext, envStatus: envStatus)
     }
-  ],
-  "scheduledJobs": [
-    {
-      "name": "任务名称",
-      "cron": "cron 表达式，例如 0 10 * * * 表示每天10点",
-      "rootPath": "任务根目录绝对路径",
-      "operationsTemplate": [],
-      "enabled": true
-    }
-  ],
-  "toolCalls": []
-}
 
-规则：
-- payload 只需包含本次操作实际用到的字段
-- 如果没有定时任务或工具调用，对应字段用空数组
-- delete 和 move 是高敏感操作，会在执行前让用户确认
-- shell 操作的 command 字段写完整的 shell 命令字符串
-- analysis 必须结合当前用户任务给出具体思考，不要使用固定模板句
-"""
+    // MARK: - 尝试将字符串解析为 AIPlanResponse（容错）
+
+    private func parseResponse(_ raw: String) -> AIPlanResponse {
+        let cleaned = raw
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            // 兼容模型把 JSON 包在代码块里（开头/结尾可能不在首行/末行）
+            .replacingOccurrences(of: "```json", with: "")
+            .replacingOccurrences(of: "```", with: "")
+
+        // 优先：整段就是 JSON
+        if let parsed = decodePlan(from: cleaned) {
+            return parsed
+        }
+
+        // 兜底：从混合文本中提取第一段完整 JSON 对象
+        if let json = extractFirstJSONObject(from: cleaned),
+           let parsed = decodePlan(from: json) {
+            return parsed
+        }
+
+        // JSON 解析失败 → 当作纯文本回答，包装成 analysis-only 响应
+        return AIPlanResponse(analysis: raw.trimmingCharacters(in: .whitespacesAndNewlines),
+                              plan: [], operations: [], scheduledJobs: nil)
+    }
+
+    private func decodePlan(from s: String) -> AIPlanResponse? {
+        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.hasPrefix("{"), let data = t.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(AIPlanResponse.self, from: data)
+    }
+
+    /// 从任意文本中提取第一段 JSON 对象（从第一个 `{` 到与之匹配的 `}`）
+    /// 兼容字符串、转义、以及嵌套对象/数组
+    private func extractFirstJSONObject(from text: String) -> String? {
+        guard let start = text.firstIndex(of: "{") else { return nil }
+        var i = start
+        var depth = 0
+        var inString = false
+        var escape = false
+
+        while i < text.endIndex {
+            let ch = text[i]
+            if inString {
+                if escape {
+                    escape = false
+                } else if ch == "\\" {
+                    escape = true
+                } else if ch == "\"" {
+                    inString = false
+                }
+            } else {
+                if ch == "\"" {
+                    inString = true
+                } else if ch == "{" {
+                    depth += 1
+                } else if ch == "}" {
+                    depth -= 1
+                    if depth == 0 {
+                        let end = text.index(after: i)
+                        return String(text[start..<end])
+                    }
+                }
+            }
+            i = text.index(after: i)
+        }
+        return nil
+    }
+
+    // MARK: - 非流式调用（测试连接 / 复盘等）
 
     func chat(messages: [ChatMessage], selection: SelectionContext) async throws -> AIPlanResponse {
         let settings = SettingsStore.shared
@@ -84,73 +137,40 @@ final class LLMClient {
             throw LLMError.notConfigured
         }
 
-        // 构造上下文说明消息
-        let contextContent: String = {
-            var lines = ["当前操作上下文：", "- 类型：\(selection.type)"]
-            if !selection.paths.isEmpty {
-                lines.append("- 选中路径：" + selection.paths.joined(separator: "、"))
-            }
-            if let text = selection.textSnippet, !text.isEmpty {
-                lines.append("- 选中文本内容：\(text.prefix(500))")
-            }
-            return lines.joined(separator: "\n")
-        }()
-
-        // 拼接 messages：system → context → 对话历史
         var payload: [[String: Any]] = [
-            ["role": "system",  "content": systemPrompt],
-            ["role": "user",    "content": contextContent],
+            ["role": "system", "content": buildSystemPrompt(for: selection)]
         ]
-        for msg in messages {
+        for msg in messages where !msg.isThinking {
             payload.append(["role": msg.role.rawValue, "content": msg.content])
         }
 
         let body: [String: Any] = ["model": settings.model, "messages": payload]
-
         var req = URLRequest(url: url)
-        req.httpMethod  = "POST"
+        req.httpMethod = "POST"
         req.timeoutInterval = 120
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Bearer \(settings.apiKey)", forHTTPHeaderField: "Authorization")
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
 
         let (data, resp) = try await performRequestWithRetry(req)
-
         if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            let body = String(data: data, encoding: .utf8) ?? ""
-            throw LLMError.httpError(http.statusCode, body)
+            let bodyStr = String(data: data, encoding: .utf8) ?? ""
+            throw LLMError.httpError(http.statusCode, bodyStr)
         }
 
-        // 解析 OpenAI 兼容格式取出 content
         guard
-            let json     = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let choices  = json["choices"] as? [[String: Any]],
-            let first    = choices.first,
-            let message  = first["message"] as? [String: Any],
-            let content  = message["content"] as? String
-        else {
-            throw LLMError.noContent
-        }
+            let json    = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let choices = json["choices"] as? [[String: Any]],
+            let first   = choices.first,
+            let message = first["message"] as? [String: Any],
+            let content = message["content"] as? String
+        else { throw LLMError.noContent }
 
-        // 清除模型可能误输出的 Markdown 代码块
-        let cleaned = content
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "^```json\\s*\\n?", with: "", options: .regularExpression)
-            .replacingOccurrences(of: "^```\\s*\\n?",     with: "", options: .regularExpression)
-            .replacingOccurrences(of: "\\n?```$",          with: "", options: .regularExpression)
-
-        guard let jsonData = cleaned.data(using: .utf8) else {
-            throw LLMError.parseError("无法将返回内容转为 UTF-8 数据")
-        }
-
-        do {
-            return try JSONDecoder().decode(AIPlanResponse.self, from: jsonData)
-        } catch {
-            throw LLMError.parseError("\(error.localizedDescription)\n\n原始内容：\(cleaned.prefix(400))")
-        }
+        return parseResponse(content)
     }
 
-    /// 流式规划：边输出边回调（用于“思考流”展示）
+    // MARK: - 流式调用（主要对话入口，边输出边回调）
+
     func chatStreaming(
         messages: [ChatMessage],
         selection: SelectionContext,
@@ -161,20 +181,8 @@ final class LLMClient {
             throw LLMError.notConfigured
         }
 
-        let contextContent: String = {
-            var lines = ["当前操作上下文：", "- 类型：\(selection.type)"]
-            if !selection.paths.isEmpty {
-                lines.append("- 选中路径：" + selection.paths.joined(separator: "、"))
-            }
-            if let text = selection.textSnippet, !text.isEmpty {
-                lines.append("- 选中文本内容：\(text.prefix(500))")
-            }
-            return lines.joined(separator: "\n")
-        }()
-
         var payload: [[String: Any]] = [
-            ["role": "system",  "content": systemPrompt],
-            ["role": "user",    "content": contextContent],
+            ["role": "system", "content": buildSystemPrompt(for: selection)]
         ]
         for msg in messages where !msg.isThinking {
             payload.append(["role": msg.role.rawValue, "content": msg.content])
@@ -210,70 +218,65 @@ final class LLMClient {
             let dataPart = String(line.dropFirst(6)).trimmingCharacters(in: .whitespacesAndNewlines)
             if dataPart == "[DONE]" { break }
             guard
-                let d = dataPart.data(using: .utf8),
-                let json = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                let d       = dataPart.data(using: .utf8),
+                let json    = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
                 let choices = json["choices"] as? [[String: Any]],
-                let first = choices.first,
-                let delta = first["delta"] as? [String: Any],
-                let text = delta["content"] as? String
+                let delta   = choices.first?["delta"] as? [String: Any],
+                let text    = delta["content"] as? String
             else { continue }
 
             accumulated += text
-            onStreamText(accumulated)
+            let snapshot = accumulated
+            await MainActor.run { onStreamText(snapshot) }
         }
 
+        // 某些模型不支持流式或增量为空，回退非流式
         if accumulated.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            // 某些模型不返回流式增量，回退到非流式
             return try await chat(messages: messages, selection: selection)
         }
 
-        let cleaned = accumulated
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "^```json\\s*\\n?", with: "", options: .regularExpression)
-            .replacingOccurrences(of: "^```\\s*\\n?", with: "", options: .regularExpression)
-            .replacingOccurrences(of: "\\n?```$", with: "", options: .regularExpression)
-
-        guard let jsonData = cleaned.data(using: .utf8) else {
-            throw LLMError.parseError("无法将流式内容转为 UTF-8 数据")
-        }
-        do {
-            return try JSONDecoder().decode(AIPlanResponse.self, from: jsonData)
-        } catch {
-            throw LLMError.parseError("\(error.localizedDescription)\n\n流式原始内容：\(cleaned.prefix(400))")
-        }
+        return parseResponse(accumulated)
     }
 
-    /// 执行后复盘：判断是否达成目标；若未达成，产出下一轮修复操作
+    // MARK: - 执行后复盘（判断是否达成目标，产出修复操作）
+
     func reviewAfterExecution(
         messages: [ChatMessage],
         selection: SelectionContext,
-        executionResults: [ExecutionResult]
+        executionResults: [ExecutionResult],
+        extraInstruction: String? = nil
     ) async throws -> AIPlanResponse {
-        let resultsText: String = executionResults.isEmpty
+        let resultsText = executionResults.isEmpty
             ? "暂无执行结果。"
             : executionResults.map { r in
-                let state = r.success ? "成功" : "失败"
-                return "- [\(state)] \(r.operationType) \(r.targetPath ?? "") => \(r.message)"
+                "- [\(r.success ? "成功" : "失败")] \(r.operationType) \(r.targetPath ?? "") => \(r.message)"
             }.joined(separator: "\n")
 
+        let extra = (extraInstruction?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 }
+        let extraBlock = extra == nil ? "" : "\n\n补充要求：\n\(extra!)\n"
+
         let reviewInstruction = """
-你现在需要做执行复盘与修复决策：
-1) 根据用户原始需求和下方执行结果，判断是否已经达成目标。
-2) 若已达成：analysis 明确写“已达成”，operations 返回空数组。
-3) 若未达成：analysis 解释差距，给出最小必要修复操作到 operations。
-4) 避免重复已成功操作；优先修复失败项。
+你现在需要做执行结果复盘：
+1) 根据用户原始需求和下方执行结果，判断是否已达成目标。
+2) 若已达成：analysis 明确写"已达成目标"，operations 返回空数组。
+3) 若未达成：analysis 解释差距，给出最小必要的修复操作到 operations。
+4) 已成功的操作不要重复；优先修复失败项。
+
+强制输出格式要求：
+- 你必须输出“情形 B”的纯 JSON（从 `{` 开始到 `}` 结束），禁止输出任何纯文本、Markdown 或代码块。
+- 若未达成目标但你无法确定下一步如何操作：在 analysis 里提出需要用户补充的最少问题，同时 operations 返回空数组。
+\(extraBlock)
 
 执行结果：
 \(resultsText)
 """
-
         let reviewMessage = ChatMessage(role: .system, content: reviewInstruction)
         return try await chat(messages: messages + [reviewMessage], selection: selection)
     }
 
-    /// 先直连（不走系统代理），若超时则回退到系统默认网络配置再试一次
+    // MARK: - 网络请求（直连优先，超时回退系统代理）
+
     private func performRequestWithRetry(_ req: URLRequest) async throws -> (Data, URLResponse) {
-        // 第一阶段：不继承系统代理，尽量避免被本地代理端口权限限制
         let directConfig = URLSessionConfiguration.ephemeral
         directConfig.connectionProxyDictionary = [:]
         directConfig.timeoutIntervalForRequest = 120
@@ -283,7 +286,6 @@ final class LLMClient {
         do {
             return try await directSession.data(for: req)
         } catch {
-            // 仅在超时场景下再尝试系统默认配置
             if let urlErr = error as? URLError, urlErr.code == .timedOut {
                 do {
                     return try await URLSession.shared.data(for: req)

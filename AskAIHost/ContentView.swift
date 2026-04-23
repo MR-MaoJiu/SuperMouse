@@ -9,9 +9,9 @@ import SwiftUI
 struct ContentView: View {
     @ObservedObject private var store = SessionStore.shared
     @ObservedObject private var status = AppStatusStore.shared
+    @ObservedObject private var git = GitManager.shared
     @State private var showSettings = false
-    @State private var showNewSession = false
-    @State private var newPathText = ""
+    @State private var showVersionHistory = false
 
     var body: some View {
         NavigationSplitView(
@@ -20,22 +20,29 @@ struct ContentView: View {
         )
         .navigationSplitViewStyle(.balanced)
         .frame(minWidth: 800, minHeight: 560)
-        .safeAreaInset(edge: .top) {
-            statusBar
-        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    showSettings = true
-                } label: {
+                Button { showSettings = true } label: {
                     Image(systemName: "gear")
                 }
                 .help("设置")
             }
+
+            // 版本历史按钮（有当前会话且 git 已安装时显示）
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    showNewSession = true
-                } label: {
+                if let session = store.currentSession, git.isGitInstalled {
+                    Button {
+                        Task { await git.refreshLog(at: session.rootPath) }
+                        showVersionHistory = true
+                    } label: {
+                        Image(systemName: "clock.arrow.circlepath")
+                    }
+                    .help("版本历史 / 回滚")
+                }
+            }
+
+            ToolbarItem(placement: .primaryAction) {
+                Button { store.createSession() } label: {
                     Image(systemName: "plus")
                 }
                 .help("新建会话")
@@ -44,42 +51,102 @@ struct ContentView: View {
         .sheet(isPresented: $showSettings) {
             SettingsView(showCloseButton: true)
         }
-        .sheet(isPresented: $showNewSession) {
-            newSessionSheet
+        .sheet(isPresented: $showVersionHistory) {
+            if let session = store.currentSession {
+                VersionHistoryView(rootPath: session.rootPath, sessionId: session.id)
+            }
         }
     }
 
     private var statusBar: some View {
-        HStack(spacing: 12) {
-            statusChip(
-                title: "辅助功能",
-                ok: status.hasAXPermission,
-                okText: "已授权",
-                badText: "未授权"
-            )
-            statusChip(
-                title: "Finder 扩展",
-                ok: status.finderExtensionOnline,
-                okText: "在线",
-                badText: "离线"
-            )
-            Spacer()
-            if !status.hasAXPermission {
-                Button("去开启辅助功能") {
-                    status.openAccessibilitySettings()
+        VStack(alignment: .leading, spacing: 0) {
+            // 输入监控未授权：置顶醒目警告条（决定全局监听是否能工作）
+            if !status.hasInputMonitoringPermission {
+                HStack(spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.white)
+                    Text("划词功能需要「输入监控」授权才能全局生效")
+                        .font(.callout.weight(.medium))
+                        .foregroundStyle(.white)
+                    Spacer()
+                    Button("立即授权") {
+                        status.openInputMonitoringSettings()
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
+                    .background(.white.opacity(0.2))
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .foregroundStyle(.white)
+                    .font(.callout.weight(.semibold))
                 }
-                .buttonStyle(.bordered)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(Color.red.gradient)
             }
-            if !status.finderExtensionOnline {
-                Button("去开启 Finder 扩展") {
-                    status.openFinderExtensionsSettings()
+
+            // 辅助功能未授权：醒目警告条（决定 AX 文本读取能否工作）
+            else if !status.hasAXPermission {
+                HStack(spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.white)
+                    Text("划词功能需要「辅助功能」授权才能使用")
+                        .font(.callout.weight(.medium))
+                        .foregroundStyle(.white)
+                    Spacer()
+                    Button("立即授权") {
+                        status.requestAXPermissionPrompt()
+                        status.openAccessibilitySettings()
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
+                    .background(.white.opacity(0.2))
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .foregroundStyle(.white)
+                    .font(.callout.weight(.semibold))
                 }
-                .buttonStyle(.bordered)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(Color.red.gradient)
+            }
+
+            // 普通状态条
+            HStack(spacing: 10) {
+                statusChip(
+                    title: "辅助功能",
+                    ok: status.hasAXPermission,
+                    okText: "已授权",
+                    badText: "未授权"
+                )
+                statusChip(
+                    title: "Finder 扩展",
+                    ok: status.finderExtensionOnline,
+                    okText: "在线",
+                    badText: "离线"
+                )
+                Spacer()
+                if !status.finderExtensionOnline {
+                    Button("激活扩展") {
+                        status.tryActivateFinderExtension()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color(NSColor.controlBackgroundColor))
+
+            if !status.extensionActionMessage.isEmpty {
+                Text(status.extensionActionMessage)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 4)
+                    .background(Color(NSColor.controlBackgroundColor))
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Color(NSColor.controlBackgroundColor))
     }
 
     private func statusChip(title: String, ok: Bool, okText: String, badText: String) -> some View {
@@ -133,11 +200,15 @@ struct ContentView: View {
 
     @ViewBuilder
     private var detail: some View {
-        if let session = store.currentSession {
-            ChatView(session: session)
-                .id(session.id)
-        } else {
-            emptyState
+        VStack(spacing: 0) {
+            statusBar
+            Divider()
+            if let session = store.currentSession {
+                ChatView(session: session)
+                    .id(session.id)
+            } else {
+                emptyState
+            }
         }
     }
 
@@ -157,51 +228,12 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 
-            Button("+ 手动新建会话") { showNewSession = true }
+            Button("+ 新建对话") { store.createSession() }
                 .buttonStyle(.borderedProminent)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    // MARK: - 手动新建会话 Sheet
-
-    private var newSessionSheet: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("新建会话").font(.title2.bold())
-            Text("输入文件/目录路径，或粘贴一段文字").foregroundStyle(.secondary)
-
-            TextField("路径或文字内容…", text: $newPathText, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
-                .lineLimit(4)
-                .frame(minWidth: 360)
-
-            HStack {
-                Spacer()
-                Button("取消") { showNewSession = false }
-                    .keyboardShortcut(.escape)
-                Button("开始对话") {
-                    let text = newPathText.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !text.isEmpty else { return }
-                    let isPath = text.hasPrefix("/")
-                    var ctx = SelectionContext()
-                    if isPath {
-                        ctx.type  = "directory"
-                        ctx.paths = [text]
-                    } else {
-                        ctx.type        = "text"
-                        ctx.textSnippet = text
-                    }
-                    store.createSession(with: ctx)
-                    showNewSession = false
-                    newPathText = ""
-                }
-                .keyboardShortcut(.return, modifiers: .command)
-                .buttonStyle(.borderedProminent)
-                .disabled(newPathText.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-        }
-        .padding(24)
-    }
 }
 
 // MARK: - 会话行
@@ -239,17 +271,19 @@ private struct SessionRow: View {
 
     private var iconName: String {
         switch session.selection.type {
-        case "text": return "text.alignleft"
-        case "file": return "doc.fill"
-        default:     return "folder.fill"
+        case "text":    return "text.alignleft"
+        case "file":    return "doc.fill"
+        case "general": return "bubble.left.fill"
+        default:        return "folder.fill"
         }
     }
 
     private var iconColor: Color {
         switch session.selection.type {
-        case "text": return .purple
-        case "file": return .blue
-        default:     return .accentColor
+        case "text":    return .purple
+        case "file":    return .blue
+        case "general": return .green
+        default:        return .accentColor
         }
     }
 }

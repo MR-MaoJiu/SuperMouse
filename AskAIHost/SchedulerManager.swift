@@ -115,7 +115,8 @@ final class SchedulerManager: ObservableObject {
         guard let job = jobs.first(where: { $0.id == id }), job.enabled else { return }
         job.lastRunAt = Date()
         let root = job.rootPath ?? NSHomeDirectory()
-        let results = await FileExecutor.shared.execute(operations: job.operationsTemplate, rootPath: root)
+        let taskId = "job_\(id.uuidString.prefix(8))_\(Int(Date().timeIntervalSince1970))"
+        let results = await FileExecutor.shared.execute(operations: job.operationsTemplate, rootPath: root, taskId: taskId)
         let summary = results.map { $0.success ? $0.message : "❌ \($0.message)" }.joined(separator: "\n")
         job.lastResult = summary.isEmpty ? "无操作" : summary
         // 任务执行完重新调度下一次
